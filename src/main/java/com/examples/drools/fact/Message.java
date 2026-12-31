@@ -1,21 +1,15 @@
-package com.examples.drools.fact;  
-  
-import java.io.Serializable;  
-  
-/** 
- * bean 
- */  
-public class Message implements Serializable {  
-  
-    private static final long serialVersionUID = 1L;  
-  
-    private String            status;  
-  
-    public String getStatus() {  
-        return status;  
-    }  
-  
-    public void setStatus(String status) {  
-        this.status = status;  
-    }  
-}  
+package com.examples.drools.fact;
+
+import java.io.Serial;
+import java.io.Serializable;
+
+import lombok.Data;
+
+@Data
+public class Message implements Serializable {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
+
+    private String status;
+}

@@ -1,135 +1,111 @@
-package com.examples.drools.utils;  
-  
-import java.io.File;  
-import java.io.IOException;  
-import java.util.ArrayList;  
-import java.util.List;  
-  
-import org.drools.compiler.kie.builder.impl.InternalKieModule;  
-import org.kie.api.KieServices;  
-import org.kie.api.builder.KieBuilder;  
-import org.kie.api.builder.KieFileSystem;  
-import org.kie.api.builder.ReleaseId;  
-import org.kie.api.builder.model.KieBaseModel;  
-import org.kie.api.builder.model.KieModuleModel;  
-import org.kie.api.builder.model.KieSessionModel;  
-import org.kie.api.conf.EqualityBehaviorOption;  
-import org.kie.api.conf.EventProcessingOption;  
-import org.kie.internal.io.ResourceFactory;  
-  
-/** 
- * 动态生成kjar工具类   
- */  
-public class DroolsUtils {  
-  
-    /** 
-     * 默认规则文件所在路径 
-     */  
-    private static final String RULES_PATH = "rules";  
-  
-    /** 
-     * 获取规定目录下的规则文件 
-     * 
-     * @return 
-     * @throws IOException 
-     */  
-    private static List<File> getRuleFiles() throws IOException {  
-        List<File> list = new ArrayList<File>();  
-        String filePath = Thread.currentThread().getContextClassLoader().getResource("").getPath();        
-        File rootDir = new File(filePath);  
-        File[] files = rootDir.listFiles();  
-        for (File itemFile : files) {  
-            if (itemFile.isDirectory() && itemFile.getName().equals(RULES_PATH)) {  
-                for (File f : itemFile.listFiles()) {  
-                    if (f.getName().endsWith(".drl")) {  
-                        list.add(f);  
-                    }  
-                }  
-            }  
-        }  
-        return list;  
-    }  
-  
-    /** 
-     * 初始化一个kjar：把原有的drl包含进新建的kjar中 
-     * 
-     * @param ks 
-     * @param releaseId 
-     * @return 
-     * @throws IOException 
-     */  
-    public static InternalKieModule initKieJar(KieServices ks, ReleaseId releaseId) throws IOException {  
-        KieFileSystem kfs = createKieFileSystemWithKProject(ks, true);  
-        kfs.writePomXML(getPom(releaseId));  
-        for (File file : getRuleFiles()) {  
-            kfs.write("src/main/resources/" + file.getName(),  
-                    ResourceFactory.newClassPathResource(RULES_PATH + File.separator + file.getName(), "UTF-8"));  
-        }  
-        KieBuilder kieBuilder = ks.newKieBuilder(kfs);  
-        if (!kieBuilder.buildAll().getResults().getMessages().isEmpty()) {  
-            throw new IllegalStateException("Error creating KieBuilder.");  
-        }  
-        return (InternalKieModule) kieBuilder.getKieModule();  
-    }  
-  
-    public static InternalKieModule createKieJar(KieServices ks, ReleaseId releaseId, ResourceWrapper resourceWrapper) {  
-        KieFileSystem kfs = createKieFileSystemWithKProject(ks, true);  
-        kfs.writePomXML(getPom(releaseId));  
-        kfs.write("src/main/resources/" + resourceWrapper.getTargetResourceName(), resourceWrapper.getResource());  
-        KieBuilder kieBuilder = ks.newKieBuilder(kfs);  
-        if (!kieBuilder.getResults().getMessages().isEmpty()) {  
-            System.out.println(kieBuilder.getResults().getMessages());  
-            throw new IllegalStateException("Error creating KieBuilder.");  
-        }  
-        return (InternalKieModule) kieBuilder.getKieModule();  
-    }  
-  
-    /** 
-     * 创建默认的kbase和stateful的kiesession 
-     * 
-     * @param ks 
-     * @param isdefault 
-     * @return 
-     */  
-    public static KieFileSystem createKieFileSystemWithKProject(KieServices ks, boolean isdefault) {  
-        KieModuleModel kproj = ks.newKieModuleModel();  
-        KieBaseModel kieBaseModel1 = kproj.newKieBaseModel("KBase").setDefault(isdefault)  
-                .setEqualsBehavior(EqualityBehaviorOption.EQUALITY).setEventProcessingMode(EventProcessingOption.STREAM);  
-        // Configure the KieSession.  
-        kieBaseModel1.newKieSessionModel("KSession").setDefault(isdefault)  
-                .setType(KieSessionModel.KieSessionType.STATEFUL);  
-        KieFileSystem kfs = ks.newKieFileSystem();  
-        kfs.writeKModuleXML(kproj.toXML());  
-        return kfs;  
-    }  
-  
-    /** 
-     * 创建kjar的pom 
-     * 
-     * @param releaseId 
-     * @param dependencies 
-     * @return 
-     */  
-    public static String getPom(ReleaseId releaseId, ReleaseId... dependencies) {  
-        String pom = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"  
-                + "<project xmlns=\"http://maven.apache.org/POM/4.0.0\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n"  
-                + "         xsi:schemaLocation=\"http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd\">\n"  
-                + "  <modelVersion>4.0.0</modelVersion>\n" + "\n" + "  <groupId>" + releaseId.getGroupId()  
-                + "</groupId>\n" + "  <artifactId>" + releaseId.getArtifactId() + "</artifactId>\n" + "  <version>"  
-                + releaseId.getVersion() + "</version>\n" + "\n";  
-        if (dependencies != null && dependencies.length > 0) {  
-            pom += "<dependencies>\n";  
-            for (ReleaseId dep : dependencies) {  
-                pom += "<dependency>\n";  
-                pom += "  <groupId>" + dep.getGroupId() + "</groupId>\n";  
-                pom += "  <artifactId>" + dep.getArtifactId() + "</artifactId>\n";  
-                pom += "  <version>" + dep.getVersion() + "</version>\n";  
-                pom += "</dependency>\n";  
-            }  
-            pom += "</dependencies>\n";  
-        }  
-        pom += "</project>";        
-        return pom;  
-    }  
-}  
+package com.examples.drools.utils;
 
+import java.io.File;
+import java.net.URL;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+import org.drools.compiler.kie.builder.impl.InternalKieModule;
+import org.kie.api.KieServices;
+import org.kie.api.builder.KieBuilder;
+import org.kie.api.builder.KieFileSystem;
+import org.kie.api.builder.Message;
+import org.kie.api.builder.ReleaseId;
+import org.kie.api.builder.Results;
+import org.kie.api.builder.model.KieBaseModel;
+import org.kie.api.builder.model.KieModuleModel;
+import org.kie.api.builder.model.KieSessionModel;
+import org.kie.api.conf.EqualityBehaviorOption;
+import org.kie.api.conf.EventProcessingOption;
+import org.kie.internal.io.ResourceFactory;
+
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
+import lombok.NonNull;
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
+public class DroolsUtils {
+
+    private static final String RULES_PATH = "rules";
+
+    private static List<File> getRuleFiles() {
+        List<File> list = new ArrayList<>();
+        URL url = Thread.currentThread().getContextClassLoader().getResource(RULES_PATH);
+        if (url == null) {
+            return list;
+        }
+        File[] files = new File(url.getPath()).listFiles((dir, name) -> name.endsWith(".drl"));
+        if (files != null) {
+            Collections.addAll(list, files);
+        }
+        return list;
+    }
+
+    public static InternalKieModule initKieJar(@NonNull KieServices ks, @NonNull ReleaseId releaseId) {
+        KieFileSystem kfs = createKieFileSystemWithKProject(ks, true);
+        kfs.writePomXML(getPom(releaseId));
+        for (File file : getRuleFiles()) {
+            kfs.write("src/main/resources/" + file.getName(),
+                    ResourceFactory.newClassPathResource(RULES_PATH + File.separator + file.getName(), "UTF-8"));
+        }
+        KieBuilder kieBuilder = ks.newKieBuilder(kfs).buildAll();
+        checkResults(kieBuilder);
+        return (InternalKieModule) kieBuilder.getKieModule();
+    }
+
+    public static InternalKieModule createKieJar(@NonNull KieServices ks, @NonNull ReleaseId releaseId,
+                                                 @NonNull ResourceWrapper resourceWrapper) {
+        KieFileSystem kfs = createKieFileSystemWithKProject(ks, true);
+        kfs.writePomXML(getPom(releaseId));
+        kfs.write("src/main/resources/" + resourceWrapper.getTargetResourceName(), resourceWrapper.getResource());
+        KieBuilder kieBuilder = ks.newKieBuilder(kfs).buildAll();
+        checkResults(kieBuilder);
+        return (InternalKieModule) kieBuilder.getKieModule();
+    }
+
+    private static void checkResults(@NonNull KieBuilder kieBuilder) {
+        Results results = kieBuilder.getResults();
+        results.getMessages().forEach(message -> log.info("{}: {}", message.getLevel(), message.getText()));
+        if (results.hasMessages(Message.Level.ERROR)) {
+            throw new IllegalStateException("Error creating KieBuilder.");
+        }
+    }
+
+    public static KieFileSystem createKieFileSystemWithKProject(@NonNull KieServices ks, boolean isDefault) {
+        KieModuleModel kproj = ks.newKieModuleModel();
+        KieBaseModel kieBaseModel = kproj.newKieBaseModel("KBase").setDefault(isDefault)
+                .setEqualsBehavior(EqualityBehaviorOption.EQUALITY)
+                .setEventProcessingMode(EventProcessingOption.STREAM);
+        kieBaseModel.newKieSessionModel("KSession").setDefault(isDefault)
+                .setType(KieSessionModel.KieSessionType.STATEFUL);
+        KieFileSystem kfs = ks.newKieFileSystem();
+        kfs.writeKModuleXML(kproj.toXML());
+        return kfs;
+    }
+
+    public static String getPom(@NonNull ReleaseId releaseId, ReleaseId... dependencies) {
+        StringBuilder pom = new StringBuilder();
+        pom.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
+                .append("<project xmlns=\"http://maven.apache.org/POM/4.0.0\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n")
+                .append("         xsi:schemaLocation=\"http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd\">\n")
+                .append("  <modelVersion>4.0.0</modelVersion>\n\n")
+                .append("  <groupId>").append(releaseId.getGroupId()).append("</groupId>\n")
+                .append("  <artifactId>").append(releaseId.getArtifactId()).append("</artifactId>\n")
+                .append("  <version>").append(releaseId.getVersion()).append("</version>\n\n");
+        if (dependencies != null && dependencies.length > 0) {
+            pom.append("<dependencies>\n");
+            for (ReleaseId dep : dependencies) {
+                pom.append("  <dependency>\n")
+                        .append("    <groupId>").append(dep.getGroupId()).append("</groupId>\n")
+                        .append("    <artifactId>").append(dep.getArtifactId()).append("</artifactId>\n")
+                        .append("    <version>").append(dep.getVersion()).append("</version>\n")
+                        .append("  </dependency>\n");
+            }
+            pom.append("</dependencies>\n");
+        }
+        return pom.append("</project>").toString();
+    }
+}
