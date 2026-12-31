@@ -28,3 +28,6 @@ bin/
 
 # macOS
 .DS_Store
+
+# WorkBuddy 本地数据
+.workbuddy/
